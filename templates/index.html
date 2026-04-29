@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Watermark Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #13161e;
+      --card: #1a1d27;
+      --border: #2a2d3a;
+      --accent: #7c6df0;
+      --accent2: #5eead4;
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.3px; }
+    header span { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
+
+    /* ── Main Layout ── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 0;
+      height: calc(100vh - 61px);
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ── */
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow-y: auto;
+      padding: 24px 20px;
+    }
+
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 20px;
+      background: var(--card);
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(124,109,240,0.08);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-zone .icon { font-size: 28px; margin-bottom: 8px; }
+    .upload-zone p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+    .upload-zone .filename {
+      font-size: 0.78rem; color: var(--accent2); margin-top: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Sliders */
+    .control-group { margin-bottom: 18px; }
+    .control-label {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.82rem; font-weight: 500; margin-bottom: 8px;
+    }
+    .control-label span { color: var(--accent2); font-size: 0.8rem; font-weight: 600; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%; height: 5px;
+      border-radius: 10px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: 2px solid var(--bg);
+      transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    /* Opacity control */
+    .opacity-badge {
+      display: inline-block;
+      background: rgba(124,109,240,0.15);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 1px 7px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+
+    /* Position display */
+    .pos-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .pos-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .pos-box label { font-size: 0.68rem; color: var(--muted); display: block; margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .pos-box span { font-size: 0.95rem; font-weight: 600; color: var(--text); }
+
+    hr.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    /* Process button */
+    #processBtn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent), #9b8af4);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: auto;
+    }
+    #processBtn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(124,109,240,0.35);
+    }
+    #processBtn:disabled {
+      opacity: 0.5; cursor: not-allowed; transform: none;
+    }
+
+    /* Progress */
+    #progress-wrap {
+      margin-top: 12px;
+      display: none;
+    }
+    .progress-bar-bg {
+      height: 6px; background: var(--border); border-radius: 10px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      width: 0%;
+      transition: width 0.3s;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer {
+      0% { filter: brightness(1); }
+      50% { filter: brightness(1.3); }
+      100% { filter: brightness(1); }
+    }
+    #status-msg { font-size: 0.78rem; color: var(--muted); margin-top: 6px; text-align: center; }
+
+    /* ── Preview Area ── */
+    #preview-area {
+      background: #080a0f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #video-wrapper {
+      position: relative;
+      display: inline-block;
+      line-height: 0;
+    }
+
+    #preview-video {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100vh - 61px);
+      border-radius: 4px;
+    }
+
+    #watermark-overlay {
+      position: absolute;
+      top: 10%;
+      left: 10%;
+      width: 20%;
+      cursor: move;
+      user-select: none;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.6));
+      display: none;
+    }
+    #watermark-overlay img {
+      width: 100%; height: auto; display: block; pointer-events: none;
+    }
+
+    /* Resize handle */
+    #resize-handle {
+      position: absolute;
+      bottom: -6px; right: -6px;
+      width: 16px; height: 16px;
+      background: var(--accent2);
+      border-radius: 50%;
+      cursor: nwse-resize;
+      border: 2px solid var(--bg);
+      display: none;
+    }
+    #watermark-overlay:hover #resize-handle,
+    #watermark-overlay.dragging #resize-handle { display: block; }
+
+    /* Placeholder text */
+    #placeholder {
+      text-align: center;
+      color: var(--muted);
+    }
+    #placeholder .big { font-size: 3rem; margin-bottom: 12px; }
+    #placeholder p { font-size: 0.9rem; line-height: 1.6; }
+
+    /* Notification */
+    #notif {
+      position: fixed; top: 20px; right: 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      opacity: 0; transform: translateY(-10px);
+      transition: all 0.3s;
+      z-index: 9999;
+      display: flex; align-items: center; gap: 8px;
+    }
+    #notif.show { opacity: 1; transform: translateY(0); }
+    #notif.success { border-color: var(--success); color: var(--success); }
+    #notif.error { border-color: var(--danger); color: var(--danger); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">🎬</div>
+  <h1>Watermark Studio <span>— drag, scale & burn in</span></h1>
+</header>
+
+<main>
+  <!-- ── Sidebar ── -->
+  <aside>
+    <div class="section-title">1. Upload Video</div>
+    <div class="upload-zone" id="videoZone">
+      <input type="file" id="videoInput" accept="video/*" />
+      <div class="icon">🎥</div>
+      <p>Click or drag a video here</p>
+      <div class="filename" id="videoName"></div>
+    </div>
+
+    <div class="section-title">2. Upload Watermark</div>
+    <div class="upload-zone" id="wmZone">
+      <input type="file" id="wmInput" accept="image/*" />
+      <div class="icon">🖼️</div>
+      <p>Click or drag your watermark image</p>
+      <div class="filename" id="wmName"></div>
+    </div>
+
+    <hr class="divider" />
+
+    <div class="section-title">3. Adjust</div>
+
+    <div class="control-group">
+      <div class="control-label">
+        Size <span id="sizeVal">20%</span>
+      </div>
+      <input type="range" id="sizeSlider" min="5" max="80" value="20" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-label">
+        Opacity <span id="opacityVal">100%</span>
+      </div>
+      <input type="range" id="opacitySlider" min="10" max="100" value="100" />
+    </div>
+
+    <div class="section-title" style="margin-top:4px;">Position</div>
+    <div class="pos-grid">
+      <div class="pos-box">
+        <label>X</label>
+        <span id="xPos">—</span>
+      </div>
+      <div class="pos-box">
+        <label>Y</label>
+        <span id="yPos">—</span>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <button id="processBtn" disabled>⬇️ Render & Download</button>
+    <div id="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progFill"></div></div>
+      <div id="status-msg">Processing…</div>
+    </div>
+  </aside>
+
+  <!-- ── Preview ── -->
+  <div id="preview-area">
+    <div id="placeholder">
+      <div class="big">🎬</div>
+      <p>Upload a video to get started.<br/>Then drag your watermark anywhere on it.</p>
+    </div>
+
+    <div id="video-wrapper" style="display:none;">
+      <video id="preview-video" controls loop></video>
+      <div id="watermark-overlay">
+        <img id="wm-img" src="" alt="watermark" />
+        <div id="resize-handle"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="notif"></div>
+
+<script>
+  // ── State ──
+  let videoFile = null;
+  let wmFile = null;
+  const state = { xPct: 0.1, yPct: 0.1, wPct: 0.2, opacity: 1.0 };
+
+  // ── Elements ──
+  const videoInput = document.getElementById('videoInput');
+  const wmInput = document.getElementById('wmInput');
+  const previewVideo = document.getElementById('preview-video');
+  const videoWrapper = document.getElementById('video-wrapper');
+  const placeholder = document.getElementById('placeholder');
+  const wmOverlay = document.getElementById('watermark-overlay');
+  const wmImg = document.getElementById('wm-img');
+  const resizeHandle = document.getElementById('resize-handle');
+  const sizeSlider = document.getElementById('sizeSlider');
+  const opacitySlider = document.getElementById('opacitySlider');
+  const processBtn = document.getElementById('processBtn');
+  const xPosEl = document.getElementById('xPos');
+  const yPosEl = document.getElementById('yPos');
+  const progWrap = document.getElementById('progress-wrap');
+  const progFill = document.getElementById('progFill');
+  const statusMsg = document.getElementById('status-msg');
+
+  // ── Upload Zones ──
+  function setupZone(zone, input) {
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault(); zone.classList.remove('drag-over');
+      if (e.dataTransfer.files[0]) { input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')); }
+    });
+  }
+  setupZone(document.getElementById('videoZone'), videoInput);
+  setupZone(document.getElementById('wmZone'), wmInput);
+
+  // ── Video Upload ──
+  videoInput.addEventListener('change', () => {
+    const file = videoInput.files[0];
+    if (!file) return;
+    videoFile = file;
+    document.getElementById('videoName').textContent = file.name;
+    previewVideo.src = URL.createObjectURL(file);
+    placeholder.style.display = 'none';
+    videoWrapper.style.display = 'inline-block';
+    checkReady();
+  });
+
+  // ── Watermark Upload ──
+  wmInput.addEventListener('change', () => {
+    const file = wmInput.files[0];
+    if (!file) return;
+    wmFile = file;
+    document.getElementById('wmName').textContent = file.name;
+    wmImg.src = URL.createObjectURL(file);
+    wmOverlay.style.display = 'block';
+    updateOverlayFromState();
+    checkReady();
+  });
+
+  // ── Sliders ──
+  sizeSlider.addEventListener('input', () => {
+    const pct = parseInt(sizeSlider.value);
+    document.getElementById('sizeVal').textContent = pct + '%';
+    state.wPct = pct / 100;
+    wmOverlay.style.width = pct + '%';
+    updatePosDisplay();
+  });
+
+  opacitySlider.addEventListener('input', () => {
+    const pct = parseInt(opacitySlider.value);
+    document.getElementById('opacityVal').textContent = pct + '%';
+    state.opacity = pct / 100;
+    wmImg.style.opacity = state.opacity;
+  });
+
+  // ── Update overlay from state ──
+  function updateOverlayFromState() {
+    const vr = videoWrapper.getBoundingClientRect();
+    wmOverlay.style.width = (state.wPct * 100) + '%';
+    wmOverlay.style.left = (state.xPct * 100) + '%';
+    wmOverlay.style.top = (state.yPct * 100) + '%';
+    wmImg.style.opacity = state.opacity;
+    updatePosDisplay();
+  }
+
+  function updatePosDisplay() {
+    xPosEl.textContent = Math.round(state.xPct * 100) + '%';
+    yPosEl.textContent = Math.round(state.yPct * 100) + '%';
+  }
+
+  // ── Drag watermark ──
+  let isDragging = false;
+  let dragStartX, dragStartY, dragStartLeft, dragStartTop;
+
+  wmOverlay.addEventListener('mousedown', e => {
+    if (e.target === resizeHandle) return;
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartLeft = wmOverlay.offsetLeft;
+    dragStartTop = wmOverlay.offsetTop;
+    wmOverlay.classList.add('dragging');
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const parent = videoWrapper;
+    const pw = parent.offsetWidth;
+    const ph = parent.offsetHeight;
+    let newLeft = dragStartLeft + (e.clientX - dragStartX);
+    let newTop = dragStartTop + (e.clientY - dragStartY);
+    // clamp
+    newLeft = Math.max(0, Math.min(newLeft, pw - wmOverlay.offsetWidth));
+    newTop = Math.max(0, Math.min(newTop, ph - wmOverlay.offsetHeight));
+    wmOverlay.style.left = newLeft + 'px';
+    wmOverlay.style.top = newTop + 'px';
+    state.xPct = newLeft / pw;
+    state.yPct = newTop / ph;
+    updatePosDisplay();
+  });
+
+  document.addEventListener('mouseup', () => {
+    isDragging = false;
+    wmOverlay.classList.remove('dragging');
+  });
+
+  // ── Resize handle ──
+  let isResizing = false;
+  let resizeStartX, resizeStartWidth;
+
+  resizeHandle.addEventListener('mousedown', e => {
+    isResizing = true;
+    resizeStartX = e.clientX;
+    resizeStartWidth = wmOverlay.offsetWidth;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!isResizing) return;
+    const pw = videoWrapper.offsetWidth;
+    let newWidth = resizeStartWidth + (e.clientX - resizeStartX);
+    newWidth = Math.max(30, Math.min(newWidth, pw * 0.9));
+    wmOverlay.style.width = newWidth + 'px';
+    state.wPct = newWidth / pw;
+    sizeSlider.value = Math.round(state.wPct * 100);
+    document.getElementById('sizeVal').textContent = Math.round(state.wPct * 100) + '%';
+    updatePosDisplay();
+  });
+
+  document.addEventListener('mouseup', () => { isResizing = false; });
+
+  // ── Check ready ──
+  function checkReady() {
+    processBtn.disabled = !(videoFile && wmFile);
+  }
+
+  // ── Process ──
+  processBtn.addEventListener('click', async () => {
+    if (!videoFile || !wmFile) return;
+
+    processBtn.disabled = true;
+    progWrap.style.display = 'block';
+    progFill.style.width = '0%';
+    statusMsg.textContent = 'Uploading files…';
+
+    // Animate progress (fake — real progress needs chunked upload)
+    let fakeProgress = 0;
+    const progressInterval = setInterval(() => {
+      if (fakeProgress < 85) {
+        fakeProgress += Math.random() * 4;
+        progFill.style.width = Math.min(fakeProgress, 85) + '%';
+      }
+    }, 400);
+
+    const formData = new FormData();
+    formData.append('video', videoFile);
+    formData.append('watermark', wmFile);
+    formData.append('x_pct', state.xPct.toFixed(4));
+    formData.append('y_pct', state.yPct.toFixed(4));
+    formData.append('w_pct', state.wPct.toFixed(4));
+    formData.append('opacity', state.opacity.toFixed(2));
+
+    try {
+      statusMsg.textContent = 'Processing with FFmpeg…';
+      const res = await fetch('/process', { method: 'POST', body: formData });
+
+      clearInterval(progressInterval);
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Server error');
+      }
+
+      progFill.style.width = '100%';
+      statusMsg.textContent = 'Done! Downloading…';
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'watermarked_video.mp4';
+      a.click();
+      URL.revokeObjectURL(url);
+
+      notify('✅ Video downloaded!', 'success');
+    } catch (err) {
+      clearInterval(progressInterval);
+      progFill.style.width = '0%';
+      statusMsg.textContent = 'Error: ' + err.message;
+      notify('❌ ' + err.message, 'error');
+    } finally {
+      processBtn.disabled = false;
+    }
+  });
+
+  // ── Notification ──
+  function notify(msg, type = 'success') {
+    const el = document.getElementById('notif');
+    el.textContent = msg;
+    el.className = 'show ' + type;
+    setTimeout(() => el.className = '', 3000);
+  }
+</script>
+</body>
+</html>
